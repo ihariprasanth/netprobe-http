@@ -20,5 +20,7 @@ jobs:
         run: python -m pip install --upgrade pip && pip install .
       - name: Run unit & loopback tests
         run: python -m unittest discover -s tests -v
+      - name: Run loopback waterfall benchmark smoke
+        run: python scripts/run_local_bench.py
       - name: Smoke test CLI help
-        run: netprobe --help
+        run: netprobe --help && netprobe batch --help

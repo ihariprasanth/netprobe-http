@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 380" width="860" height="380" style="background:#071117;font-family:Inter,system-ui,-apple-system,sans-serif;border-radius:14px">
+<rect x="0" y="0" width="860" height="380" rx="14" fill="#071117" stroke="#1c3847" stroke-width="1"/>
+<text x="28" y="34" fill="#ecfeff" font-size="16" font-weight="700">HTTP/1.1 Loopback Phase Timing Waterfall</text>
+<text x="28" y="54" fill="#8ab4c4" font-size="12">Real 127.0.0.1 TCP socket measurements across 8 simulated endpoint latencies</text>
+<rect x="28" y="72" width="804" height="284" rx="10" fill="#0d1d26" stroke="#1c3847"/>
+<line x1="186.0" y1="100" x2="186.0" y2="336" stroke="#1c3847" stroke-dasharray="3,4"/>
+<text x="186.0" y="348" text-anchor="middle" fill="#8ab4c4" font-size="10.5">0 ms</text>
+<line x1="326.0" y1="100" x2="326.0" y2="336" stroke="#1c3847" stroke-dasharray="3,4"/>
+<text x="326.0" y="348" text-anchor="middle" fill="#8ab4c4" font-size="10.5">18 ms</text>
+<line x1="466.0" y1="100" x2="466.0" y2="336" stroke="#1c3847" stroke-dasharray="3,4"/>
+<text x="466.0" y="348" text-anchor="middle" fill="#8ab4c4" font-size="10.5">36 ms</text>
+<line x1="606.0" y1="100" x2="606.0" y2="336" stroke="#1c3847" stroke-dasharray="3,4"/>
+<text x="606.0" y="348" text-anchor="middle" fill="#8ab4c4" font-size="10.5">54 ms</text>
+<line x1="746.0" y1="100" x2="746.0" y2="336" stroke="#1c3847" stroke-dasharray="3,4"/>
+<text x="746.0" y="348" text-anchor="middle" fill="#8ab4c4" font-size="10.5">72 ms</text>
+<text x="174" y="128" text-anchor="end" fill="#ecfeff" font-size="11.5" font-weight="600">/api/auth</text>
+<rect x="186.0" y="115" width="2.0" height="17" rx="3" fill="#38bdf8"/>
+<rect x="186.5" y="115" width="5.8" height="17" rx="3" fill="#2dd4bf"/>
+<rect x="192.3" y="115" width="104.5" height="17" rx="3" fill="#14b8a6"/>
+<rect x="296.8" y="115" width="2.4" height="17" rx="3" fill="#f59e0b"/>
+<text x="307.3" y="128" fill="#8ab4c4" font-size="11">14.6 ms</text>
+<text x="174" y="155" text-anchor="end" fill="#ecfeff" font-size="11.5" font-weight="600">/api/profile</text>
+<rect x="186.0" y="142" width="2.0" height="17" rx="3" fill="#38bdf8"/>
+<rect x="186.5" y="142" width="4.4" height="17" rx="3" fill="#2dd4bf"/>
+<rect x="190.9" y="142" width="231.1" height="17" rx="3" fill="#14b8a6"/>
+<rect x="422.0" y="142" width="3.3" height="17" rx="3" fill="#f59e0b"/>
+<text x="433.2" y="155" fill="#8ab4c4" font-size="11">30.8 ms</text>
+<text x="174" y="182" text-anchor="end" fill="#ecfeff" font-size="11.5" font-weight="600">/api/catalog</text>
+<rect x="186.0" y="169" width="2.0" height="17" rx="3" fill="#38bdf8"/>
+<rect x="186.3" y="169" width="4.2" height="17" rx="3" fill="#2dd4bf"/>
+<rect x="190.5" y="169" width="360.1" height="17" rx="3" fill="#14b8a6"/>
+<rect x="550.6" y="169" width="2.0" height="17" rx="3" fill="#f59e0b"/>
+<text x="560.3" y="182" fill="#8ab4c4" font-size="11">47.2 ms</text>
+<text x="174" y="209" text-anchor="end" fill="#ecfeff" font-size="11.5" font-weight="600">/api/search</text>
+<rect x="186.0" y="196" width="2.0" height="17" rx="3" fill="#38bdf8"/>
+<rect x="186.4" y="196" width="5.2" height="17" rx="3" fill="#2dd4bf"/>
+<rect x="191.6" y="196" width="492.4" height="17" rx="3" fill="#14b8a6"/>
+<rect x="684.0" y="196" width="2.0" height="17" rx="3" fill="#f59e0b"/>
+<text x="694.0" y="209" fill="#8ab4c4" font-size="11">64.4 ms</text>
+<text x="174" y="236" text-anchor="end" fill="#ecfeff" font-size="11.5" font-weight="600">/api/cart</text>
+<rect x="186.0" y="223" width="2.0" height="17" rx="3" fill="#38bdf8"/>
+<rect x="186.5" y="223" width="159.4" height="17" rx="3" fill="#2dd4bf"/>
+<rect x="346.0" y="223" width="151.5" height="17" rx="3" fill="#14b8a6"/>
+<rect x="497.5" y="223" width="2.0" height="17" rx="3" fill="#f59e0b"/>
+<text x="505.9" y="236" fill="#8ab4c4" font-size="11">40.2 ms</text>
+<text x="174" y="263" text-anchor="end" fill="#ecfeff" font-size="11.5" font-weight="600">/api/pricing</text>
+<rect x="186.0" y="250" width="2.0" height="17" rx="3" fill="#38bdf8"/>
+<rect x="186.4" y="250" width="4.4" height="17" rx="3" fill="#2dd4bf"/>
+<rect x="190.8" y="250" width="280.3" height="17" rx="3" fill="#14b8a6"/>
+<rect x="471.2" y="250" width="2.0" height="17" rx="3" fill="#f59e0b"/>
+<text x="480.9" y="263" fill="#8ab4c4" font-size="11">37.0 ms</text>
+<text x="174" y="290" text-anchor="end" fill="#ecfeff" font-size="11.5" font-weight="600">/api/recommendations</text>
+<rect x="186.0" y="277" width="2.0" height="17" rx="3" fill="#38bdf8"/>
+<rect x="186.4" y="277" width="4.3" height="17" rx="3" fill="#2dd4bf"/>
+<rect x="190.7" y="277" width="417.9" height="17" rx="3" fill="#14b8a6"/>
+<rect x="608.6" y="277" width="2.0" height="17" rx="3" fill="#f59e0b"/>
+<text x="617.3" y="290" fill="#8ab4c4" font-size="11">54.5 ms</text>
+<text x="174" y="317" text-anchor="end" fill="#ecfeff" font-size="11.5" font-weight="600">/api/health</text>
+<rect x="186.0" y="304" width="2.0" height="17" rx="3" fill="#38bdf8"/>
+<rect x="186.3" y="304" width="4.6" height="17" rx="3" fill="#2dd4bf"/>
+<rect x="190.9" y="304" width="74.0" height="17" rx="3" fill="#14b8a6"/>
+<rect x="264.9" y="304" width="2.0" height="17" rx="3" fill="#f59e0b"/>
+<text x="274.0" y="317" fill="#8ab4c4" font-size="11">10.3 ms</text>
+<rect x="186" y="82" width="10" height="10" rx="2" fill="#38bdf8"/>
+<text x="201" y="91" fill="#8ab4c4" font-size="11">dns</text>
+<rect x="282" y="82" width="10" height="10" rx="2" fill="#2dd4bf"/>
+<text x="297" y="91" fill="#8ab4c4" font-size="11">tcp_connect</text>
+<rect x="378" y="82" width="10" height="10" rx="2" fill="#14b8a6"/>
+<text x="393" y="91" fill="#8ab4c4" font-size="11">ttfb</text>
+<rect x="474" y="82" width="10" height="10" rx="2" fill="#f59e0b"/>
+<text x="489" y="91" fill="#8ab4c4" font-size="11">download</text>
+</svg>

@@ -1,4 +1,4 @@
-"""Command-line interface for netprobe-http."""
+"""Command-line interface for netprobe-http v2.0."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import List
 
 from .dns_wire import query_dns
-from .probes import inspect_tls, probe_http, scan_tcp_ports
+from .probes import inspect_tls, probe_http, probe_http_many, scan_tcp_ports
 
 
 def _parse_ports(spec: str) -> List[int]:
@@ -43,7 +43,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(
         prog="netprobe",
-        description="Zero-dependency DNS wire-format, TCP, TLS, and HTTP/1.1 diagnostic CLI.",
+        description="Zero-dependency DNS wire-format, TCP, TLS posture, and HTTP/1.1 waterfall CLI.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -62,16 +62,22 @@ def build_parser() -> argparse.ArgumentParser:
     p_tcp.add_argument("--concurrency", type=int, default=32)
     p_tcp.add_argument("--out")
 
-    p_tls = sub.add_parser("tls", help="Inspect TLS certificate and expiry")
+    p_tls = sub.add_parser("tls", help="Inspect TLS certificate, expiry, and posture grade")
     p_tls.add_argument("host")
     p_tls.add_argument("--port", type=int, default=443)
     p_tls.add_argument("--timeout", type=float, default=5.0)
     p_tls.add_argument("--out")
 
-    p_http = sub.add_parser("http", help="Measure HTTP/1.1 phase timings over raw sockets")
+    p_http = sub.add_parser("http", help="Measure HTTP/1.1 waterfall phase timings over raw sockets")
     p_http.add_argument("url")
     p_http.add_argument("--timeout", type=float, default=5.0)
     p_http.add_argument("--out")
+
+    p_batch = sub.add_parser("batch", help="Concurrently probe multiple HTTP/HTTPS URLs")
+    p_batch.add_argument("urls", nargs="+")
+    p_batch.add_argument("--concurrency", type=int, default=4)
+    p_batch.add_argument("--timeout", type=float, default=5.0)
+    p_batch.add_argument("--out")
 
     return parser
 
@@ -88,6 +94,8 @@ def main(argv: List[str] | None = None) -> int:
             res = inspect_tls(args.host, port=args.port, timeout=args.timeout)
         elif args.command == "http":
             res = probe_http(args.url, timeout=args.timeout)
+        elif args.command == "batch":
+            res = probe_http_many(args.urls, timeout=args.timeout, concurrency=args.concurrency)
         else:
             raise ValueError(f"Unknown command: {args.command}")
         _emit(res, args.out)

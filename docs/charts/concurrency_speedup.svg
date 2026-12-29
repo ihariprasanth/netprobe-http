@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 320" width="860" height="320" style="background:#071117;font-family:Inter,system-ui,-apple-system,sans-serif;border-radius:14px">
+<rect x="0" y="0" width="860" height="320" rx="14" fill="#071117" stroke="#1c3847" stroke-width="1"/>
+<text x="28" y="34" fill="#ecfeff" font-size="16" font-weight="700">Concurrent Batch Probing: Wall Time &amp; Speedup</text>
+<text x="28" y="54" fill="#8ab4c4" font-size="12">8 loopback endpoints probed with netprobe batch at concurrency 1, 2, 4, and 8</text>
+<rect x="28" y="72" width="804" height="222" rx="10" fill="#0d1d26" stroke="#1c3847"/>
+<rect x="125.5" y="125.5" width="84" height="116.5" rx="8" fill="#14b8a6"/>
+<text x="167.5" y="115.5" text-anchor="middle" fill="#ecfeff" font-size="12" font-weight="700">301.9 ms</text>
+<text x="167.5" y="262" text-anchor="middle" fill="#ecfeff" font-size="12" font-weight="600">c = 1</text>
+<text x="167.5" y="278" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="700">0.99x speedup</text>
+<rect x="300.5" y="183.8" width="84" height="58.2" rx="8" fill="#14b8a6"/>
+<text x="342.5" y="173.8" text-anchor="middle" fill="#ecfeff" font-size="12" font-weight="700">150.8 ms</text>
+<text x="342.5" y="262" text-anchor="middle" fill="#ecfeff" font-size="12" font-weight="600">c = 2</text>
+<text x="342.5" y="278" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="700">1.84x speedup</text>
+<rect x="475.5" y="206.9" width="84" height="35.1" rx="8" fill="#14b8a6"/>
+<text x="517.5" y="196.9" text-anchor="middle" fill="#ecfeff" font-size="12" font-weight="700">90.8 ms</text>
+<text x="517.5" y="262" text-anchor="middle" fill="#ecfeff" font-size="12" font-weight="600">c = 4</text>
+<text x="517.5" y="278" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="700">3.10x speedup</text>
+<rect x="650.5" y="214.6" width="84" height="27.4" rx="8" fill="#14b8a6"/>
+<text x="692.5" y="204.6" text-anchor="middle" fill="#ecfeff" font-size="12" font-weight="700">70.9 ms</text>
+<text x="692.5" y="262" text-anchor="middle" fill="#ecfeff" font-size="12" font-weight="600">c = 8</text>
+<text x="692.5" y="278" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="700">4.23x speedup</text>
+</svg>

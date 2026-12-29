@@ -1,8 +1,9 @@
-"""TCP connectivity probing, TLS certificate inspection, and raw HTTP/1.1 timing."""
+"""TCP connectivity probing, TLS certificate inspection/grading, and raw HTTP/1.1 timing."""
 
 from __future__ import annotations
 
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
 import socket
 import ssl
@@ -16,7 +17,7 @@ async def _probe_single_port(host: str, port: int, timeout: float, sem: asyncio.
         start = time.perf_counter()
         try:
             conn = asyncio.open_connection(host, port)
-            reader, writer = await asyncio.wait_for(conn, timeout=timeout)
+            _reader, writer = await asyncio.wait_for(conn, timeout=timeout)
             latency_ms = round((time.perf_counter() - start) * 1000, 2)
             writer.close()
             await writer.wait_closed()
@@ -41,8 +42,66 @@ def scan_tcp_ports(host: str, ports: Iterable[int], timeout: float = 2.0, concur
     return asyncio.run(_runner())
 
 
+def grade_tls_posture(tls_info: dict) -> dict:
+    """Deterministically grade a TLS inspection result (RFC 8996 protocol + cipher + expiry checks)."""
+    score = 100
+    findings: List[str] = []
+
+    proto = (tls_info.get("protocol") or "").upper()
+    if proto == "TLSV1.3":
+        findings.append("Modern TLS 1.3 negotiated.")
+    elif proto == "TLSV1.2":
+        score -= 10
+        findings.append("TLS 1.2 negotiated; TLS 1.3 is preferred for 1-RTT handshakes and stricter ciphers.")
+    elif proto in ("TLSV1.1", "TLSV1.0", "TLSV1", "SSLV3"):
+        score -= 55
+        findings.append(f"Deprecated protocol {proto} detected (RFC 8996).")
+    else:
+        score -= 25
+        findings.append(f"Unrecognized or missing TLS protocol: {proto or 'none'}.")
+
+    cipher = (tls_info.get("cipher") or "").upper()
+    weak_tokens = ("RC4", "DES", "3DES", "MD5", "NULL", "EXPORT", "ANON")
+    if any(tok in cipher for tok in weak_tokens):
+        score -= 35
+        findings.append(f"Weak cipher suite indicator detected: {cipher}.")
+    elif "CBC" in cipher and proto != "TLSV1.3":
+        score -= 15
+        findings.append(f"Legacy CBC-mode cipher suite: {cipher}; prefer AEAD (GCM/ChaCha20-Poly1305).")
+    elif cipher:
+        findings.append(f"AEAD-compatible cipher reported: {cipher}.")
+
+    days = tls_info.get("days_remaining")
+    if days is not None:
+        if days < 0:
+            score -= 60
+            findings.append(f"Certificate expired {abs(days)} day(s) ago.")
+        elif days < 14:
+            score -= 25
+            findings.append(f"Certificate expires soon ({days} day(s) remaining).")
+        elif days < 30:
+            score -= 10
+            findings.append(f"Certificate renewal recommended ({days} day(s) remaining).")
+        else:
+            findings.append(f"Certificate validity healthy ({days} day(s) remaining).")
+
+    score = max(0, min(100, score))
+    if score >= 95:
+        grade = "A+"
+    elif score >= 85:
+        grade = "A"
+    elif score >= 75:
+        grade = "B"
+    elif score >= 60:
+        grade = "C"
+    else:
+        grade = "F"
+
+    return {"grade": grade, "score": score, "findings": findings}
+
+
 def inspect_tls(host: str, port: int = 443, timeout: float = 5.0) -> dict:
-    """Connect over TLS and extract protocol, cipher, SANs, and certificate expiry."""
+    """Connect over TLS and extract protocol, cipher, SANs, expiry, and posture grade."""
     context = ssl.create_default_context()
     start = time.perf_counter()
     with socket.create_connection((host, port), timeout=timeout) as raw_sock:
@@ -60,7 +119,7 @@ def inspect_tls(host: str, port: int = 443, timeout: float = 5.0) -> dict:
             subject = dict(item[0] for item in cert.get("subject", ())) if cert else {}
             issuer = dict(item[0] for item in cert.get("issuer", ())) if cert else {}
             sans = [entry[1] for entry in cert.get("subjectAltName", ()) if entry[0] == "DNS"] if cert else []
-            return {
+            info = {
                 "host": host,
                 "port": port,
                 "protocol": tls_sock.version(),
@@ -73,39 +132,30 @@ def inspect_tls(host: str, port: int = 443, timeout: float = 5.0) -> dict:
                 "san_count": len(sans),
                 "sans": sans[:20],
             }
+            info["posture"] = grade_tls_posture(info)
+            return info
 
 
-def _read_http_response(sock: socket.socket) -> tuple[str, int, Dict[str, str], int]:
-    """Read HTTP status line, headers, and total body byte length."""
-    chunks: List[bytes] = []
-    first_byte_at: float | None = None
-    while True:
-        chunk = sock.recv(4096)
-        if not chunk:
-            break
-        if first_byte_at is None:
-            first_byte_at = time.perf_counter()
-        chunks.append(chunk)
-        if sum(len(c) for c in chunks) > 1_048_576:
-            break
-    data = b"".join(chunks)
-    if b"\r\n\r\n" not in data:
-        raise ValueError("Malformed HTTP response (missing header terminator)")
-    head, body = data.split(b"\r\n\r\n", 1)
-    lines = head.decode("iso-8859-1", errors="replace").split("\r\n")
-    status_line = lines[0]
-    parts = status_line.split(" ", 2)
-    status_code = int(parts[1]) if len(parts) >= 2 and parts[1].isdigit() else 0
-    headers: Dict[str, str] = {}
-    for line in lines[1:]:
-        if ":" in line:
-            k, v = line.split(":", 1)
-            headers[k.strip().lower()] = v.strip()
-    return status_line, status_code, headers, len(body)
+def build_waterfall_entry(probe_result: dict) -> List[dict]:
+    """Convert raw phase timings into HAR-like sequential waterfall spans."""
+    t = probe_result["timings_ms"]
+    cursor = 0.0
+    spans: List[dict] = []
+    for phase in ("dns", "tcp_connect", "tls_handshake", "ttfb", "download"):
+        dur = float(t.get(phase, 0.0))
+        spans.append(
+            {
+                "phase": phase,
+                "start_ms": round(cursor, 2),
+                "duration_ms": round(dur, 2),
+            }
+        )
+        cursor += dur
+    return spans
 
 
 def probe_http(url: str, timeout: float = 5.0) -> dict:
-    """Measure DNS, TCP, TLS, TTFB, and total HTTP/1.1 GET timing over raw sockets."""
+    """Measure DNS, TCP, TLS, TTFB, download, and total HTTP/1.1 GET timing over raw sockets."""
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
         raise ValueError("URL must start with http:// or https:// and include a hostname")
@@ -140,7 +190,7 @@ def probe_http(url: str, timeout: float = 5.0) -> dict:
             req = (
                 f"GET {path} HTTP/1.1\r\n"
                 f"Host: {host_header}\r\n"
-                f"User-Agent: netprobe-http/1.0\r\n"
+                f"User-Agent: netprobe-http/2.0\r\n"
                 f"Accept: */*\r\n"
                 f"Connection: close\r\n\r\n"
             ).encode("ascii")
@@ -176,7 +226,7 @@ def probe_http(url: str, timeout: float = 5.0) -> dict:
             k, v = line.split(":", 1)
             headers[k.strip().lower()] = v.strip()
 
-    return {
+    res = {
         "url": url,
         "resolved_ip": ip,
         "tls_version": tls_version,
@@ -190,6 +240,44 @@ def probe_http(url: str, timeout: float = 5.0) -> dict:
             "tcp_connect": round((t_tcp - t_dns) * 1000, 2),
             "tls_handshake": round((t_tls - t_tcp) * 1000, 2) if use_tls else 0.0,
             "ttfb": round((t_first - t_req) * 1000, 2),
+            "download": round((t_done - t_first) * 1000, 2),
             "total": round((t_done - t0) * 1000, 2),
         },
+    }
+    res["waterfall"] = build_waterfall_entry(res)
+    return res
+
+
+def probe_http_many(urls: Iterable[str], timeout: float = 5.0, concurrency: int = 8) -> dict:
+    """Concurrently benchmark multiple URLs and return wall time + speedup summary."""
+    url_list = list(urls)
+    if not url_list:
+        raise ValueError("Provide at least one URL for batch probing")
+    workers = max(1, min(int(concurrency), len(url_list)))
+
+    def _safe_probe(u: str) -> dict:
+        try:
+            r = probe_http(u, timeout=timeout)
+            r["ok"] = True
+            return r
+        except Exception as exc:
+            return {"url": u, "ok": False, "error": str(exc), "timings_ms": {"total": 0.0}}
+
+    t0 = time.perf_counter()
+    if workers == 1:
+        results = [_safe_probe(u) for u in url_list]
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            results = list(ex.map(_safe_probe, url_list))
+    wall_ms = round((time.perf_counter() - t0) * 1000, 2)
+    sum_ms = round(sum(float(r["timings_ms"].get("total", 0.0)) for r in results), 2)
+    speedup = round(sum_ms / wall_ms, 2) if wall_ms > 0 else 1.0
+
+    return {
+        "concurrency": workers,
+        "count": len(url_list),
+        "wall_ms": wall_ms,
+        "sum_url_ms": sum_ms,
+        "speedup_factor": speedup,
+        "results": results,
     }

@@ -1,4 +1,4 @@
-"""Offline deterministic unit & loopback integration tests for netprobe-http."""
+"""Offline deterministic unit & loopback integration tests for netprobe-http v2.0."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from netprobe.cli import _parse_ports
 from netprobe.dns_wire import build_query, decode_name, encode_qname, parse_response, query_dns
-from netprobe.probes import probe_http, scan_tcp_ports
+from netprobe.probes import grade_tls_posture, probe_http, probe_http_many, scan_tcp_ports
 
 
 def _build_synthetic_a_response(txid: int, domain: str, ipv4: str, ttl: int = 120) -> bytes:
@@ -97,6 +97,19 @@ class TestProbes(unittest.TestCase):
     def test_parse_ports(self) -> None:
         self.assertEqual(_parse_ports("443, 80, 8000-8002"), [80, 443, 8000, 8001, 8002])
 
+    def test_tls_posture_grader(self) -> None:
+        strong = grade_tls_posture({"protocol": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384", "days_remaining": 90})
+        self.assertEqual(strong["grade"], "A+")
+        self.assertEqual(strong["score"], 100)
+
+        warn = grade_tls_posture({"protocol": "TLSv1.2", "cipher": "ECDHE-RSA-AES128-CBC-SHA", "days_remaining": 10})
+        self.assertIn(warn["grade"], ("C", "F"))
+        self.assertLess(warn["score"], 70)
+
+        expired = grade_tls_posture({"protocol": "TLSv1.0", "cipher": "RC4-MD5", "days_remaining": -5})
+        self.assertEqual(expired["grade"], "F")
+        self.assertEqual(expired["score"], 0)
+
     def test_tcp_scan_and_http_probe_loopback(self) -> None:
         httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _QuietHandler)
         port = httpd.server_address[1]
@@ -111,6 +124,17 @@ class TestProbes(unittest.TestCase):
             self.assertEqual(http_res["status_code"], 200)
             self.assertEqual(http_res["body_bytes"], len(b"hello netprobe"))
             self.assertIn("ttfb", http_res["timings_ms"])
+            self.assertIn("download", http_res["timings_ms"])
+            self.assertEqual(len(http_res["waterfall"]), 5)
+
+            batch = probe_http_many(
+                [f"http://127.0.0.1:{port}/a", f"http://127.0.0.1:{port}/b"],
+                timeout=2.0,
+                concurrency=2,
+            )
+            self.assertEqual(batch["count"], 2)
+            self.assertTrue(all(r["ok"] for r in batch["results"]))
+            self.assertGreaterEqual(batch["speedup_factor"], 0.1)
         finally:
             httpd.shutdown()
             httpd.server_close()
